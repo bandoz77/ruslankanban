@@ -257,6 +257,7 @@ async function saveCardsToRealtimeDB() {
             cardsObject[card.id] = cleanCard;
         });
         await db.ref('cards').set(cardsObject);
+        console.log('Cards saved to Realtime DB successfully');
     } catch (error) {
         console.error('Error saving cards to Realtime DB:', error);
     }
@@ -265,6 +266,10 @@ async function saveCardsToRealtimeDB() {
 // Сохранение карточек в localStorage
 function saveCardsToStorage() {
     localStorage.setItem('kanbanCards', JSON.stringify(cards));
+    console.log('Cards saved to localStorage, useRealtimeDB:', useRealtimeDB);
+    if (useRealtimeDB) {
+        saveCardsToRealtimeDB();
+    }
 }
 
 // Обновление только одной колонки
