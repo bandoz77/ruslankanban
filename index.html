@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="РусланКанбан - канбан доска для совместной работы команды">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>РусланКанбан</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="firebase-config.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">📋 РусланКанбан</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="addNewCard()">+ Добавить задачу</button>
+                <button class="btn btn-secondary" onclick="toggleTrash()">🗑️ Корзина</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="kanban-board">
+                <div class="column" data-column="todo">
+                    <div class="column-header">
+                        <h3>Сделать</h3>
+                        <span class="card-count">0</span>
+                    </div>
+                    <div class="column-filters">
+                        <select class="filter-assignee" data-column="todo" onchange="filterCards()">
+                            <option value="">Все исполнители</option>
+                        </select>
+                        <select class="sort-order" data-column="todo" onchange="sortCards()">
+                            <option value="none">Без сортировки</option>
+                            <option value="deadline-asc">Дедлайн ↑</option>
+                            <option value="deadline-desc">Дедлайн ↓</option>
+                            <option value="priority">Приоритет</option>
+                        </select>
+                    </div>
+                    <div class="cards-container" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+
+                <div class="column" data-column="in-progress">
+                    <div class="column-header">
+                        <h3>В процессе</h3>
+                        <span class="card-count">0</span>
+                    </div>
+                    <div class="column-filters">
+                        <select class="filter-assignee" data-column="in-progress" onchange="filterCards()">
+                            <option value="">Все исполнители</option>
+                        </select>
+                        <select class="sort-order" data-column="in-progress" onchange="sortCards()">
+                            <option value="none">Без сортировки</option>
+                            <option value="deadline-asc">Дедлайн ↑</option>
+                            <option value="deadline-desc">Дедлайн ↓</option>
+                            <option value="priority">Приоритет</option>
+                        </select>
+                    </div>
+                    <div class="cards-container" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+
+                <div class="column" data-column="review">
+                    <div class="column-header">
+                        <h3>На проверке</h3>
+                        <span class="card-count">0</span>
+                    </div>
+                    <div class="column-filters">
+                        <select class="filter-assignee" data-column="review" onchange="filterCards()">
+                            <option value="">Все исполнители</option>
+                        </select>
+                        <select class="sort-order" data-column="review" onchange="sortCards()">
+                            <option value="none">Без сортировки</option>
+                            <option value="deadline-asc">Дедлайн ↑</option>
+                            <option value="deadline-desc">Дедлайн ↓</option>
+                            <option value="priority">Приоритет</option>
+                        </select>
+                    </div>
+                    <div class="cards-container" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+
+                <div class="column" data-column="done">
+                    <div class="column-header">
+                        <h3>Готово</h3>
+                        <span class="card-count">0</span>
+                    </div>
+                    <div class="column-filters">
+                        <select class="filter-assignee" data-column="done" onchange="filterCards()">
+                            <option value="">Все исполнители</option>
+                        </select>
+                        <select class="sort-order" data-column="done" onchange="sortCards()">
+                            <option value="none">Без сортировки</option>
+                            <option value="deadline-asc">Дедлайн ↑</option>
+                            <option value="deadline-desc">Дедлайн ↓</option>
+                            <option value="priority">Приоритет</option>
+                        </select>
+                    </div>
+                    <div class="cards-container" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно для добавления задачи -->
+    <div id="cardModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Добавить новую задачу</h2>
+            <input type="hidden" id="editingCardId" value="">
+            <form id="cardForm">
+                <div class="form-group">
+                    <label for="cardTitle">Заголовок задачи:</label>
+                    <input type="text" id="cardTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="cardDescription">Описание:</label>
+                    <textarea id="cardDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="cardAssignee">Исполнитель:</label>
+                    <input type="text" id="cardAssignee" placeholder="Имя исполнителя">
+                </div>
+                <div class="form-group">
+                    <label for="cardPriority">Приоритет:</label>
+                    <select id="cardPriority">
+                        <option value="low">Низкий</option>
+                        <option value="medium" selected>Средний</option>
+                        <option value="high">Высокий</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cardDeadline">Дедлайн:</label>
+                    <input type="datetime-local" id="cardDeadline">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Добавить задачу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно корзины -->
+    <div id="trashModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeTrashModal()">&times;</span>
+            <h2>🗑️ Корзина</h2>
+            <div id="trashContainer" class="trash-container">
+                <p class="empty-trash">Корзина пуста</p>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" onclick="closeTrashModal()">Закрыть</button>
+                <button class="btn btn-danger" onclick="emptyTrash()">Очистить корзину</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
