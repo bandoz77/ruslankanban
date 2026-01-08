@@ -603,6 +603,33 @@ function sortCardsArray(cardsArray, sortType) {
     }
 }
 
+// Обновление контейнеров для поддержки drag & drop
+function setupContainers() {
+    const containers = document.querySelectorAll('.cards-container');
+    containers.forEach(container => {
+        // Улучшаем контейнеры для мобильных устройств
+        container.addEventListener('dragover', allowDrop);
+        container.addEventListener('drop', drop);
+        container.addEventListener('dragleave', handleDragLeave);
+        
+        // Добавляем визуальную индикацию для мобильных устройств
+        container.addEventListener('touchenter', handleTouchEnter);
+        container.addEventListener('touchleave', handleTouchLeave);
+    });
+}
+
+function handleDragLeave(ev) {
+    ev.currentTarget.classList.remove('drag-over');
+}
+
+function handleTouchEnter(e) {
+    e.currentTarget.classList.add('drag-over');
+}
+
+function handleTouchLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+}
+
 // Touch-обработчики для мобильных устройств
 let touchItem = null;
 let touchOffset = { x: 0, y: 0 };
